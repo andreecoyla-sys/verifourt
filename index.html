@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verifourt — Calcula tu promedio y controla tus faltas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-100 selection:text-brand-900">
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Logo -->
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-700 flex items-center justify-center text-white font-extrabold text-lg shadow-sm shadow-brand-600/30">
+          V4
+        </div>
+        <div>
+          <span class="font-extrabold text-xl tracking-tight text-slate-900">Verifourt</span>
+          <span class="hidden lg:inline-block ml-2 text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+            Notas & Asistencia Universitaria
+          </span>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70" aria-label="Secciones principales">
+        <button id="navTabGrades" onclick="switchMainTab('grades')" class="tab-active flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+          <span>Notas</span>
+          <span id="navBadgeGrade" class="hidden sm:inline-block text-[11px] px-1.5 py-0.2 rounded-md bg-white/20 font-extrabold">—</span>
+        </button>
+
+        <button id="navTabAttendance" onclick="switchMainTab('attendance')" class="tab-inactive flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+          <span>Asistencia</span>
+          <span id="navBadgeAtt" class="inline-block text-[11px] px-1.5 py-0.2 rounded-md bg-emerald-100 text-emerald-700 font-extrabold">OK</span>
+        </button>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnLoadExample" class="text-xs font-semibold text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition cursor-pointer hidden md:inline-flex items-center gap-1.5" title="Restaurar ejemplo universitario">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          Ejemplo U
+        </button>
+        <button id="btnResetAll" class="text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1" title="Limpiar curso actual">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+          <span class="hidden sm:inline">De cero</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Barra de Mis Cursos (Multi-curso) -->
+    <div class="mb-4 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+      <div id="coursesTabsList" class="flex items-center gap-2"></div>
+      <button
+        type="button"
+        onclick="createNewCourse()"
+        class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-dashed border-brand-300 text-brand-700 hover:bg-brand-50 hover:border-brand-500 text-xs font-bold transition cursor-pointer shadow-2xs"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+        Agregar curso
+      </button>
+    </div>
+
+    <!-- Shared Course Title Banner -->
+    <div class="glass-card rounded-2xl p-4 sm:p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex-1">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Curso o Asignatura actual</label>
+        <input
+          type="text"
+          id="courseNameInput"
+          placeholder="Ej. Química General, Física II, Programación..."
+          class="w-full text-lg sm:text-xl font-extrabold text-slate-900 placeholder:text-slate-300 bg-transparent border-none focus:outline-none focus:ring-0 p-0"
+        />
+      </div>
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+        <div id="globalCourseStatusPill" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span>Estado integral del curso</span>
+        </div>
+        <button
+          id="btnDeleteCurrentCourse"
+          onclick="deleteCurrentCourse()"
+          class="hidden p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+          title="Eliminar este curso"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: CALCULADORA DE NOTAS                              -->
+    <!-- ========================================================= -->
+    <div id="viewGrades" class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+      
+      <!-- Left Column: Configuración y Bloques -->
+      <div class="lg:col-span-8 space-y-6">
+        
+        <!-- Configuración General de Escala -->
+        <section class="glass-card rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <h1 class="text-lg sm:text-xl font-bold text-slate-900">Configuración de Escala</h1>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Define la nota máxima y mínima aprobatoria de tu universidad.</p>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200/80">
+              <div class="px-2">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Escala</label>
+                <select id="scaleSelect" class="bg-transparent text-xs font-bold text-slate-700 focus:outline-none cursor-pointer">
+                  <option value="20" selected>0 a 20 (Perú)</option>
+                  <option value="10">0 a 10</option>
+                  <option value="100">0 a 100</option>
+                  <option value="7">1.0 a 7.0 (Chile)</option>
+                  <option value="5">0.0 a 5.0 (Col)</option>
+                </select>
+              </div>
+              <div class="h-6 w-px bg-slate-200"></div>
+              <div class="px-2">
+                <label for="passingGradeInput" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Aprobatoria</label>
+                <input
+                  type="number"
+                  id="passingGradeInput"
+                  step="0.1"
+                  value="10.5"
+                  class="w-14 bg-transparent text-xs font-extrabold text-brand-600 focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Barra de Pesos entre Componentes -->
+          <div class="mt-4">
+            <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+              <span class="text-slate-600">Distribución de pesos entre bloques (Teoría, Lab, etc.)</span>
+              <span id="totalBlockWeightText" class="font-bold text-emerald-600">100% asignado</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex" id="blocksWeightBar"></div>
+            <p id="blockWeightWarning" class="hidden mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-200/80 rounded-lg px-3 py-1.5 font-medium"></p>
+          </div>
+        </section>
+
+        <!-- Contenedor de Componentes (Teoría, Laboratorio, etc.) -->
+        <div id="componentsContainer" class="space-y-6"></div>
+
+        <!-- Botón Agregar Nuevo Componente -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <button
+            id="btnAddComponent"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border-2 border-dashed border-brand-300 text-brand-700 hover:bg-brand-50 hover:border-brand-500 text-sm font-bold transition cursor-pointer shadow-sm"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+            Agregar Componente (ej. Prácticas, Proyecto)
+          </button>
+
+          <button
+            id="btnClearGradesOnly"
+            class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-3 py-2 rounded-lg hover:bg-slate-200/50 transition cursor-pointer"
+          >
+            Vaciar solo las notas
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Resumen y Resultados de Notas -->
+      <div class="lg:col-span-4 space-y-6 lg:sticky lg:top-24">
+        
+        <!-- Result Card -->
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-brand-900 p-6 text-white relative overflow-hidden">
+            <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-brand-500/20 blur-xl"></div>
+            
+            <div class="flex items-center justify-between relative z-10">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Promedio Final del Curso</span>
+              <span id="statusBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white/10 text-slate-200 backdrop-blur-sm">
+                Sin notas
+              </span>
+            </div>
+
+            <div class="mt-4 flex items-baseline gap-2 relative z-10">
+              <span id="finalAverageDisplay" class="text-5xl sm:text-6xl font-extrabold tracking-tight">—</span>
+              <span id="maxScaleSuffix" class="text-lg font-semibold text-slate-400">/ 20</span>
+            </div>
+
+            <!-- Breakdown by Component -->
+            <div id="componentsSummaryList" class="mt-5 pt-4 border-t border-white/10 space-y-2 text-xs relative z-10"></div>
+          </div>
+
+          <!-- Target / Simulator Box -->
+          <div class="p-5 sm:p-6 space-y-4">
+            <div id="simulatorBox" class="rounded-xl p-4 bg-slate-50 border border-slate-200/80">
+              <div class="flex items-start gap-3">
+                <div id="simulatorIcon" class="w-8 h-8 rounded-lg bg-brand-100 text-brand-600 flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </div>
+                <div>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Proyección para aprobar</h3>
+                  <p id="simulatorText" class="text-sm font-medium text-slate-700 mt-1 leading-relaxed">
+                    Ingresa tus notas en Teoría y Laboratorio para ver el cálculo exacto.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Export & Share Actions -->
+            <div class="pt-1 flex flex-col gap-2">
+              <button id="btnCopySummary" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm shadow-brand-600/20 transition flex items-center justify-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                <span id="copyBtnText">Copiar reporte completo</span>
+              </button>
+              <button id="btnDownloadTxt" class="w-full py-2 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Descargar resumen (.txt)
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: CONTROL DE ASISTENCIA                             -->
+    <!-- ========================================================= -->
+    <div id="viewAttendance" class="hidden grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+
+      <!-- Left Column: Configuración de Asistencia y Contadores -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- Configuración de Modalidad y Porcentaje Máximo -->
+        <section class="glass-card rounded-2xl p-5 sm:p-6">
+          <div class="pb-4 border-b border-slate-100">
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Reglas de Asistencia del Curso</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Define si tus faltas se cuentan en conjunto o por separado, y el límite máximo permitido.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
+            <!-- Selector: Juntos vs Separados -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">¿Cómo se evalúa la asistencia?</label>
+              <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-xl border border-slate-200/80">
+                <button
+                  type="button"
+                  id="btnAttModeSeparate"
+                  onclick="setAttendanceMode('separate')"
+                  class="py-2.5 px-3 rounded-lg text-xs font-bold transition text-center cursor-pointer bg-white text-brand-700 shadow-sm"
+                >
+                  Por separado
+                  <span class="block text-[10px] font-medium text-slate-400 mt-0.5">Teoría y Lab aparte</span>
+                </button>
+                <button
+                  type="button"
+                  id="btnAttModeCombined"
+                  onclick="setAttendanceMode('combined')"
+                  class="py-2.5 px-3 rounded-lg text-xs font-bold transition text-center cursor-pointer text-slate-600 hover:text-slate-900"
+                >
+                  Todo junto
+                  <span class="block text-[10px] font-medium text-slate-400 mt-0.5">Un solo límite global</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Porcentaje máximo permitido -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label for="attMaxAbsencePctInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500">Límite máximo de faltas</label>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="setQuickAbsencePct(20)" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-brand-50 hover:text-brand-600 text-slate-600 transition cursor-pointer">20%</button>
+                  <button type="button" onclick="setQuickAbsencePct(25)" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-brand-50 hover:text-brand-600 text-slate-600 transition cursor-pointer">25%</button>
+                  <button type="button" onclick="setQuickAbsencePct(30)" class="text-[11px] font-bold px-2 py-0.5 rounded bg-brand-100 text-brand-700 transition cursor-pointer">30%</button>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                <input
+                  type="number"
+                  id="attMaxAbsencePctInput"
+                  min="1"
+                  max="100"
+                  step="1"
+                  value="30"
+                  oninput="updateMaxAbsencePct(this.value)"
+                  class="w-16 text-xl font-extrabold text-brand-600 bg-white border border-slate-200 rounded-lg px-2 py-1 text-center focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                />
+                <div class="text-xs text-slate-600 leading-snug">
+                  <span class="font-bold text-slate-800">% máximo de inasistencias</span>
+                  <span class="block text-slate-500">Debes asistir al menos al <strong id="minRequiredAttPctText" class="text-emerald-700">70%</strong> de clases.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Opción de tardanzas -->
+          <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" id="attCountLatesToggle" onchange="toggleCountLates(this.checked)" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300 cursor-pointer" />
+              <span class="text-xs font-semibold text-slate-700">Contabilizar tardanzas (3 tardanzas = 1 falta)</span>
+            </label>
+            <span id="attRuleHint" class="text-xs text-slate-500">
+              Si superas el <strong class="text-slate-700">30%</strong> de faltas en <strong class="text-slate-700">cualquiera</strong> de los bloques, repruebas por inasistencia (DPI).
+            </span>
+          </div>
+        </section>
+
+        <!-- Contenedor dinámico de tarjetas de asistencia -->
+        <div id="attendanceCardsContainer" class="space-y-6"></div>
+
+        <!-- Botón agregar bloque de asistencia -->
+        <div id="attAddBlockWrapper" class="flex items-center justify-between">
+          <button
+            type="button"
+            onclick="addAttendanceBlock()"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border-2 border-dashed border-brand-300 text-brand-700 hover:bg-brand-50 hover:border-brand-500 text-sm font-bold transition cursor-pointer shadow-sm"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+            Agregar otro bloque de asistencia (ej. Taller, Seminario)
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Resumen General de Asistencia -->
+      <div class="lg:col-span-4 space-y-6 lg:sticky lg:top-24">
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-6 text-white relative overflow-hidden">
+            <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-emerald-500/20 blur-xl"></div>
+
+            <div class="flex items-center justify-between relative z-10">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Estado de Asistencia</span>
+              <span id="attOverallBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300">
+                En regla
+              </span>
+            </div>
+
+            <div class="mt-4 relative z-10">
+              <div class="flex items-baseline gap-2">
+                <span id="attMainMetricBig" class="text-4xl sm:text-5xl font-extrabold tracking-tight">0</span>
+                <span id="attMainMetricSub" class="text-sm font-semibold text-slate-300">faltas acumuladas</span>
+              </div>
+              <p id="attHeaderSubtext" class="text-xs text-slate-300 mt-1.5">
+                Límite máximo permitido: 30% de faltas.
+              </p>
+            </div>
+
+            <!-- Desglose rápido por bloque -->
+            <div id="attSidebarBreakdown" class="mt-5 pt-4 border-t border-white/10 space-y-2.5 text-xs relative z-10"></div>
+          </div>
+
+          <div class="p-5 sm:p-6 space-y-4">
+            <div id="attAdviceBox" class="rounded-xl p-4 bg-slate-50 border border-slate-200/80">
+              <div class="flex items-start gap-3">
+                <div id="attAdviceIcon" class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <div>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Diagnóstico de Faltas</h3>
+                  <p id="attAdviceText" class="text-sm font-medium text-slate-700 mt-1 leading-relaxed">
+                    Calculando margen de inasistencias...
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="copyFullCourseReport()" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm shadow-brand-600/20 transition flex items-center justify-center gap-2 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+              <span id="copyBtnTextAtt">Copiar notas + asistencia</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200/80 bg-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-800">Verifourt</span>
+        <span>•</span>
+        <span>Promedios por bloques y control de inasistencias</span>
+      </div>
+      <div>Tus cursos se guardan automáticamente en tu navegador</div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
