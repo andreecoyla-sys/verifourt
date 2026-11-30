@@ -1,11 +1,45 @@
 const STORAGE_KEY = 'verifourt_multicourse_v5_clean';
+const THEME_KEY = 'verifourt_dark_mode';
 
 function generateId(prefix = 'id') {
   return prefix + '_' + Math.random().toString(36).substring(2, 9);
 }
 
+// =========================================================
+// MODO OSCURO
+// =========================================================
+function applyTheme(isDark) {
+  const html = document.documentElement;
+  const iconSun = document.getElementById('iconSun');
+  const iconMoon = document.getElementById('iconMoon');
+
+  if (isDark) {
+    html.classList.add('dark');
+    if (iconSun) iconSun.classList.remove('hidden');
+    if (iconMoon) iconMoon.classList.add('hidden');
+  } else {
+    html.classList.remove('dark');
+    if (iconSun) iconSun.classList.add('hidden');
+    if (iconMoon) iconMoon.classList.remove('hidden');
+  }
+}
+
+function toggleDarkMode() {
+  const isCurrentlyDark = document.documentElement.classList.contains('dark');
+  const nextDark = !isCurrentlyDark;
+  localStorage.setItem(THEME_KEY, nextDark ? 'dark' : 'light');
+  applyTheme(nextDark);
+}
+
+// Aplicar tema guardado al iniciar
+(function initTheme() {
+  const savedTheme = localStorage.getItem(THEME_KEY);
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(savedTheme === 'dark' || (!savedTheme && prefersDark));
+})();
+
 // Evita que hacer scroll con dos dedos en el touchpad cambie los valores de las notas
-document.addEventListener('wheel', (e) => {
+document.addEventListener('wheel', () => {
   if (document.activeElement && document.activeElement.type === 'number') {
     document.activeElement.blur();
   }
@@ -179,13 +213,13 @@ function renderCoursesBar() {
         onclick="selectCourse('${course.id}')"
         class="shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${
           isActive
-            ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
+            ? 'bg-slate-900 dark:bg-brand-600 text-white border-slate-900 dark:border-brand-500 shadow-sm'
+            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900'
         }"
       >
         <span class="truncate max-w-[140px]">${escapeHtml(label)}</span>
         <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
-          isActive ? 'bg-brand-500 text-white' : 'bg-slate-100 text-slate-700'
+          isActive ? 'bg-brand-500 dark:bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
         }">${avgBadge}</span>
       </button>
     `;
@@ -388,10 +422,10 @@ function renderComponents() {
   componentsContainer.innerHTML = '';
 
   const palette = [
-    { badge: 'bg-indigo-100 text-indigo-700' },
-    { badge: 'bg-teal-100 text-teal-700' },
-    { badge: 'bg-amber-100 text-amber-700' },
-    { badge: 'bg-rose-100 text-rose-700' }
+    { badge: 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300' },
+    { badge: 'bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300' },
+    { badge: 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300' },
+    { badge: 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300' }
   ];
 
   results.componentResults.forEach((res, compIdx) => {
@@ -415,14 +449,14 @@ function renderComponents() {
     comp.items.forEach((item, itemIdx) => {
       const isDropped = stats.droppedIds.has(item.id);
       const rowBg = isDropped
-        ? 'bg-rose-50/70 border-rose-200/80 opacity-85'
-        : 'bg-slate-50/80 hover:bg-slate-100/70 border-slate-200/60';
+        ? 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-900/60 opacity-85'
+        : 'bg-slate-50/80 dark:bg-slate-800/60 hover:bg-slate-100/70 dark:hover:bg-slate-800 border-slate-200/60 dark:border-slate-700/70';
 
       rowsHtml += `
         <div class="grid grid-cols-12 gap-2 sm:gap-3 items-center p-2.5 rounded-xl border ${rowBg} transition">
           <!-- Nombre -->
           <div class="${comp.calcType === 'weighted' ? 'col-span-5 sm:col-span-6' : 'col-span-7 sm:col-span-8'} flex items-center gap-2">
-            <span class="w-5 h-5 rounded-md bg-white border border-slate-200 text-[11px] font-bold text-slate-400 flex items-center justify-center shrink-0">
+            <span class="w-5 h-5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-400 flex items-center justify-center shrink-0">
               ${itemIdx + 1}
             </span>
             <input
@@ -432,9 +466,9 @@ function renderComponents() {
               data-item="${item.id}"
               data-field="name"
               placeholder="Nota ${itemIdx + 1}"
-              class="comp-item-input w-full bg-transparent text-xs sm:text-sm font-medium ${isDropped ? 'line-through text-slate-400' : 'text-slate-800'} focus:outline-none"
+              class="comp-item-input w-full bg-transparent text-xs sm:text-sm font-medium ${isDropped ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'} focus:outline-none"
             />
-            ${isDropped ? `<span class="shrink-0 text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-rose-100 text-rose-700" title="Nota más baja eliminada automáticamente">Eliminada</span>` : ''}
+            ${isDropped ? `<span class="shrink-0 text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300" title="Nota más baja eliminada automáticamente">Eliminada</span>` : ''}
           </div>
 
           <!-- Nota con límite estricto (0 a maxScale) -->
@@ -449,7 +483,7 @@ function renderComponents() {
               data-item="${item.id}"
               data-field="grade"
               placeholder="—"
-              class="comp-item-input w-full text-center font-bold text-sm py-1.5 px-2 rounded-lg border ${isDropped ? 'bg-rose-100/50 border-rose-200 text-rose-500 line-through' : 'bg-white border-slate-200 text-slate-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20'} focus:outline-none transition"
+              class="comp-item-input w-full text-center font-bold text-sm py-1.5 px-2 rounded-lg border ${isDropped ? 'bg-rose-100/50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-500 line-through' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20'} focus:outline-none transition"
             />
           </div>
 
@@ -466,7 +500,7 @@ function renderComponents() {
                 data-item="${item.id}"
                 data-field="weight"
                 placeholder="0"
-                class="comp-item-input w-full text-center font-semibold text-xs sm:text-sm py-1.5 pl-1.5 pr-5 rounded-lg bg-white border border-slate-200 text-slate-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition"
+                class="comp-item-input w-full text-center font-semibold text-xs sm:text-sm py-1.5 pl-1.5 pr-5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition"
               />
               <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400 pointer-events-none">%</span>
             </div>
@@ -477,7 +511,7 @@ function renderComponents() {
             <button
               type="button"
               onclick="removeItemFromComponent('${comp.id}', '${item.id}')"
-              class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition cursor-pointer"
               title="Quitar evaluación"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -489,7 +523,7 @@ function renderComponents() {
 
     card.innerHTML = `
       <!-- Header del Bloque -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
         <div class="flex items-center gap-3 flex-1">
           <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider ${color.badge}">
             Bloque ${compIdx + 1}
@@ -499,13 +533,13 @@ function renderComponents() {
             value="${escapeHtml(comp.name)}"
             onchange="updateComponentField('${comp.id}', 'name', this.value)"
             placeholder="Nombre del bloque (ej. Teoría)"
-            class="text-lg font-extrabold text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-brand-500 focus:outline-none px-1 py-0.5 w-full max-w-[220px]"
+            class="text-lg font-extrabold text-slate-900 dark:text-white bg-transparent border-b border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-brand-500 focus:outline-none px-1 py-0.5 w-full max-w-[220px]"
           />
         </div>
 
         <div class="flex items-center gap-3 self-end sm:self-center">
-          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-            <span class="text-xs font-semibold text-slate-500">Peso curso:</span>
+          <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Peso curso:</span>
             <input
               type="number"
               min="0"
@@ -513,21 +547,21 @@ function renderComponents() {
               step="1"
               value="${comp.weight}"
               oninput="updateComponentField('${comp.id}', 'weight', this.value)"
-              class="w-12 text-right font-extrabold text-sm text-brand-600 bg-transparent focus:outline-none"
+              class="w-12 text-right font-extrabold text-sm text-brand-600 dark:text-brand-400 bg-transparent focus:outline-none"
             />
             <span class="text-xs font-bold text-slate-400">%</span>
           </div>
 
           <div class="text-right min-w-[76px]">
             <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Prom. Bloque</span>
-            <span class="text-lg font-extrabold ${stats.average !== null ? 'text-slate-900' : 'text-slate-300'}">${avgText}</span>
+            <span class="text-lg font-extrabold ${stats.average !== null ? 'text-slate-900 dark:text-white' : 'text-slate-300 dark:text-slate-600'}">${avgText}</span>
           </div>
 
           ${course.components.length > 1 ? `
             <button
               type="button"
               onclick="removeComponent('${comp.id}')"
-              class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition cursor-pointer"
               title="Eliminar todo este bloque"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
@@ -537,21 +571,21 @@ function renderComponents() {
       </div>
 
       <!-- Reglas internas del bloque -->
-      <div class="mt-4 mb-4 flex flex-wrap items-center justify-between gap-3 bg-slate-50/90 p-3 rounded-xl border border-slate-200/70">
+      <div class="mt-4 mb-4 flex flex-wrap items-center justify-between gap-3 bg-slate-50/90 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
         <div class="flex items-center gap-2">
-          <span class="text-xs font-semibold text-slate-500">Cálculo interno:</span>
-          <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Cálculo interno:</span>
+          <div class="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-900 p-0.5">
             <button
               type="button"
               onclick="updateComponentField('${comp.id}', 'calcType', 'simple')"
-              class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer ${comp.calcType === 'simple' ? 'bg-white text-brand-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}"
+              class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer ${comp.calcType === 'simple' ? 'bg-white dark:bg-slate-800 text-brand-700 dark:text-brand-400 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}"
             >
               Promedio Simple
             </button>
             <button
               type="button"
               onclick="updateComponentField('${comp.id}', 'calcType', 'weighted')"
-              class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer ${comp.calcType === 'weighted' ? 'bg-white text-brand-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}"
+              class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer ${comp.calcType === 'weighted' ? 'bg-white dark:bg-slate-800 text-brand-700 dark:text-brand-400 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}"
             >
               Por Porcentajes (%)
             </button>
@@ -559,13 +593,13 @@ function renderComponents() {
         </div>
 
         <div class="flex items-center gap-2">
-          <label class="text-xs font-semibold text-slate-500 flex items-center gap-1">
+          <label class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
             <svg class="w-3.5 h-3.5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
             Regla:
           </label>
           <select
             onchange="updateComponentField('${comp.id}', 'dropLowest', this.value)"
-            class="bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-700 focus:outline-none focus:border-brand-500 cursor-pointer"
+            class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-500 cursor-pointer"
           >
             ${dropOptionsHtml}
           </select>
@@ -583,17 +617,17 @@ function renderComponents() {
       <div class="space-y-2">${rowsHtml}</div>
 
       ${showInternalWeightWarning ? `
-        <div class="mt-3 text-xs text-amber-700 bg-amber-50 border border-amber-200/80 rounded-lg px-3 py-2 flex items-center justify-between">
+        <div class="mt-3 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800 rounded-lg px-3 py-2 flex items-center justify-between">
           <span>Los porcentajes internos de <strong>${escapeHtml(comp.name)}</strong> suman <strong>${stats.totalDefinedWeight.toFixed(0)}%</strong> (deberían sumar 100%).</span>
-          <button type="button" onclick="normalizeComponentWeights('${comp.id}')" class="underline font-bold hover:text-amber-900 ml-2 shrink-0 cursor-pointer">Ajustar a 100%</button>
+          <button type="button" onclick="normalizeComponentWeights('${comp.id}')" class="underline font-bold hover:text-amber-900 dark:hover:text-amber-200 ml-2 shrink-0 cursor-pointer">Ajustar a 100%</button>
         </div>
       ` : ''}
 
-      <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+      <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
         <button
           type="button"
           onclick="addItemToComponent('${comp.id}')"
-          class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition cursor-pointer"
+          class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400 hover:text-brand-700 bg-brand-50 dark:bg-brand-950/60 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition cursor-pointer"
         >
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
           Agregar nota a ${escapeHtml(comp.name)}
@@ -698,11 +732,11 @@ function updateGradesSummaryUI() {
 
   if (Math.abs(results.totalBlockWeight - 100) < 0.01) {
     weightText.textContent = '100% asignado';
-    weightText.className = 'font-bold text-emerald-600';
+    weightText.className = 'font-bold text-emerald-600 dark:text-emerald-400';
     weightWarning.classList.add('hidden');
   } else {
     weightText.textContent = `${results.totalBlockWeight}% asignado`;
-    weightText.className = 'font-bold text-amber-600';
+    weightText.className = 'font-bold text-amber-600 dark:text-amber-400';
     weightWarning.textContent = `Aviso: Los pesos de tus bloques suman ${results.totalBlockWeight}%. Asegúrate de que sumen 100% para que el promedio final sea exacto.`;
     weightWarning.classList.remove('hidden');
   }
@@ -761,8 +795,8 @@ function updateGradeSimulator(results, passingGrade, maxScale) {
   const simBox = document.getElementById('simulatorBox');
 
   if (results.currentCourseAverage === null) {
-    simBox.className = 'rounded-xl p-4 bg-slate-50 border border-slate-200/80';
-    simIcon.className = 'w-8 h-8 rounded-lg bg-brand-100 text-brand-600 flex items-center justify-center shrink-0 mt-0.5';
+    simBox.className = 'rounded-xl p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700';
+    simIcon.className = 'w-8 h-8 rounded-lg bg-brand-100 dark:bg-brand-950 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0 mt-0.5';
     simText.innerHTML = 'Completa tus notas en <strong>Teoría</strong> y <strong>Laboratorio</strong> para calcular tu promedio.';
     return;
   }
@@ -776,30 +810,30 @@ function updateGradeSimulator(results, passingGrade, maxScale) {
     const names = pendingBlocks.map(b => b.component.name).join(' y ');
 
     if (neededInPending <= 0) {
-      simBox.className = 'rounded-xl p-4 bg-emerald-50/70 border border-emerald-200/80';
-      simIcon.className = 'w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5';
+      simBox.className = 'rounded-xl p-4 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800';
+      simIcon.className = 'w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5';
       simText.innerHTML = `¡Ya aseguraste el curso! Incluso con <strong>0</strong> en <strong>${escapeHtml(names)}</strong> ya superas la nota mínima (${passingGrade}).`;
     } else if (neededInPending <= maxScale) {
-      simBox.className = 'rounded-xl p-4 bg-brand-50/70 border border-brand-200/80';
-      simIcon.className = 'w-8 h-8 rounded-lg bg-brand-100 text-brand-600 flex items-center justify-center shrink-0 mt-0.5';
-      simText.innerHTML = `Necesitas sacar al menos <strong class="text-brand-700">${neededInPending.toFixed(2)}</strong> de promedio en <strong>${escapeHtml(names)}</strong> (${pendingWeight}% restante) para aprobar con ${passingGrade}.`;
+      simBox.className = 'rounded-xl p-4 bg-brand-50/70 dark:bg-brand-950/40 border border-brand-200/80 dark:border-brand-800';
+      simIcon.className = 'w-8 h-8 rounded-lg bg-brand-100 dark:bg-brand-900/60 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0 mt-0.5';
+      simText.innerHTML = `Necesitas sacar al menos <strong class="text-brand-700 dark:text-brand-300">${neededInPending.toFixed(2)}</strong> de promedio en <strong>${escapeHtml(names)}</strong> (${pendingWeight}% restante) para aprobar con ${passingGrade}.`;
     } else {
-      simBox.className = 'rounded-xl p-4 bg-rose-50/70 border border-rose-200/80';
-      simIcon.className = 'w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5';
-      simText.innerHTML = `Necesitarías <strong class="text-rose-700">${neededInPending.toFixed(2)}</strong> en <strong>${escapeHtml(names)}</strong> (supera la nota máxima de ${maxScale}).`;
+      simBox.className = 'rounded-xl p-4 bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-800';
+      simIcon.className = 'w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5';
+      simText.innerHTML = `Necesitarías <strong class="text-rose-700 dark:text-rose-300">${neededInPending.toFixed(2)}</strong> en <strong>${escapeHtml(names)}</strong> (supera la nota máxima de ${maxScale}).`;
     }
     return;
   }
 
   const avg = results.currentCourseAverage;
   if (avg >= passingGrade) {
-    simBox.className = 'rounded-xl p-4 bg-emerald-50/70 border border-emerald-200/80';
-    simIcon.className = 'w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5';
-    simText.innerHTML = `Estás aprobando con <strong class="text-emerald-700">${avg.toFixed(2)}</strong> (+${(avg - passingGrade).toFixed(2)} pts sobre el mínimo).`;
+    simBox.className = 'rounded-xl p-4 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800';
+    simIcon.className = 'w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5';
+    simText.innerHTML = `Estás aprobando con <strong class="text-emerald-700 dark:text-emerald-300">${avg.toFixed(2)}</strong> (+${(avg - passingGrade).toFixed(2)} pts sobre el mínimo).`;
   } else {
-    simBox.className = 'rounded-xl p-4 bg-amber-50/70 border border-amber-200/80';
-    simIcon.className = 'w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 mt-0.5';
-    simText.innerHTML = `Tu promedio actual es <strong class="text-amber-700">${avg.toFixed(2)}</strong>. Te faltan <strong>${(passingGrade - avg).toFixed(2)}</strong> puntos para llegar a ${passingGrade}.`;
+    simBox.className = 'rounded-xl p-4 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800';
+    simIcon.className = 'w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5';
+    simText.innerHTML = `Tu promedio actual es <strong class="text-amber-700 dark:text-amber-300">${avg.toFixed(2)}</strong>. Te faltan <strong>${(passingGrade - avg).toFixed(2)}</strong> puntos para llegar a ${passingGrade}.`;
   }
 }
 
@@ -1027,15 +1061,15 @@ function renderAttendance() {
   const ruleHint = document.getElementById('attRuleHint');
 
   if (att.mode === 'separate') {
-    btnSeparate.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition text-center cursor-pointer bg-white text-brand-700 shadow-sm';
-    btnCombined.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition text-center cursor-pointer text-slate-600 hover:text-slate-900';
+    btnSeparate.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition text-center cursor-pointer bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-400 shadow-sm';
+    btnCombined.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition text-center cursor-pointer text-slate-600 dark:text-slate-300 hover:text-slate-900';
     addBlockWrapper.classList.remove('hidden');
-    ruleHint.innerHTML = `Si superas el <strong class="text-slate-700">${maxPct}%</strong> de faltas en <strong class="text-slate-700">cualquiera</strong> de los bloques, repruebas por inasistencia (DPI).`;
+    ruleHint.innerHTML = `Si superas el <strong class="text-slate-700 dark:text-slate-200">${maxPct}%</strong> de faltas en <strong class="text-slate-700 dark:text-slate-200">cualquiera</strong> de los bloques, repruebas por inasistencia (DPI).`;
   } else {
-    btnCombined.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition text-center cursor-pointer bg-white text-brand-700 shadow-sm';
-    btnSeparate.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition text-center cursor-pointer text-slate-600 hover:text-slate-900';
+    btnCombined.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition text-center cursor-pointer bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-400 shadow-sm';
+    btnSeparate.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition text-center cursor-pointer text-slate-600 dark:text-slate-300 hover:text-slate-900';
     addBlockWrapper.classList.add('hidden');
-    ruleHint.innerHTML = `Todas tus sesiones de Teoría y Laboratorio se suman en un solo paquete con límite del <strong class="text-slate-700">${maxPct}%</strong>.`;
+    ruleHint.innerHTML = `Todas tus sesiones de Teoría y Laboratorio se suman en un solo paquete con límite del <strong class="text-slate-700 dark:text-slate-200">${maxPct}%</strong>.`;
   }
 
   document.getElementById('attMaxAbsencePctInput').value = maxPct;
@@ -1058,29 +1092,29 @@ function renderAttendance() {
     let statusPill = '';
     let barColor = 'bg-emerald-500';
     if (stats.status === 'danger') {
-      statusPill = `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700">Límite excedido (DPI)</span>`;
+      statusPill = `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">Límite excedido (DPI)</span>`;
       barColor = 'bg-rose-500';
     } else if (stats.status === 'warning') {
-      statusPill = `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800">Al límite (0 faltas libres)</span>`;
+      statusPill = `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">Al límite (0 faltas libres)</span>`;
       barColor = 'bg-amber-500';
     } else {
-      statusPill = `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700">En regla (${stats.remainingAbsences} libre${stats.remainingAbsences === 1 ? '' : 's'})</span>`;
+      statusPill = `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">En regla (${stats.remainingAbsences} libre${stats.remainingAbsences === 1 ? '' : 's'})</span>`;
       barColor = 'bg-emerald-500';
     }
 
     const barRatio = Math.min(100, (stats.absencePct / Math.max(1, maxPct)) * 100);
 
     card.innerHTML = `
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
         <div class="flex items-center gap-2.5 flex-1">
-          <span class="w-7 h-7 rounded-lg bg-brand-50 text-brand-700 font-extrabold text-xs flex items-center justify-center shrink-0">
+          <span class="w-7 h-7 rounded-lg bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-400 font-extrabold text-xs flex items-center justify-center shrink-0">
             ${idx + 1}
           </span>
           <input
             type="text"
             value="${escapeHtml(block.name)}"
             onchange="updateAttendanceBlockField('${block.id}', 'name', this.value)"
-            class="text-lg font-extrabold text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-brand-500 focus:outline-none px-1 py-0.5 w-full max-w-xs"
+            class="text-lg font-extrabold text-slate-900 dark:text-white bg-transparent border-b border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-brand-500 focus:outline-none px-1 py-0.5 w-full max-w-xs"
           />
         </div>
 
@@ -1090,7 +1124,7 @@ function renderAttendance() {
             <button
               type="button"
               onclick="removeAttendanceBlock('${block.id}')"
-              class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition cursor-pointer"
               title="Eliminar bloque"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -1099,21 +1133,21 @@ function renderAttendance() {
         </div>
       </div>
 
-      <div class="mt-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/70">
+      <div class="mt-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-slate-50/90 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
         <div class="md:col-span-5">
           <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Cálculo de clases del ciclo</span>
-          <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 w-full">
+          <div class="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-900 p-0.5 w-full">
             <button
               type="button"
               onclick="updateAttendanceBlockField('${block.id}', 'inputMode', 'weeks')"
-              class="flex-1 py-1.5 px-2 rounded-md text-xs font-bold transition cursor-pointer ${block.inputMode === 'weeks' ? 'bg-white text-brand-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}"
+              class="flex-1 py-1.5 px-2 rounded-md text-xs font-bold transition cursor-pointer ${block.inputMode === 'weeks' ? 'bg-white dark:bg-slate-800 text-brand-700 dark:text-brand-400 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}"
             >
               Por semanas
             </button>
             <button
               type="button"
               onclick="updateAttendanceBlockField('${block.id}', 'inputMode', 'total')"
-              class="flex-1 py-1.5 px-2 rounded-md text-xs font-bold transition cursor-pointer ${block.inputMode === 'total' ? 'bg-white text-brand-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}"
+              class="flex-1 py-1.5 px-2 rounded-md text-xs font-bold transition cursor-pointer ${block.inputMode === 'total' ? 'bg-white dark:bg-slate-800 text-brand-700 dark:text-brand-400 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}"
             >
               Total directo
             </button>
@@ -1124,80 +1158,80 @@ function renderAttendance() {
           ${block.inputMode === 'weeks' ? `
             <div>
               <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Semanas</label>
-              <input type="number" min="1" max="52" value="${block.weeks}" oninput="updateAttendanceBlockField('${block.id}', 'weeks', this.value)" class="w-16 text-center font-bold text-sm py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-brand-500" />
+              <input type="number" min="1" max="52" value="${block.weeks}" oninput="updateAttendanceBlockField('${block.id}', 'weeks', this.value)" class="w-16 text-center font-bold text-sm py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white focus:outline-none focus:border-brand-500" />
             </div>
             <span class="text-slate-400 font-bold mt-4">×</span>
             <div>
               <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Clases/sem</label>
-              <input type="number" min="1" max="14" value="${block.classesPerWeek}" oninput="updateAttendanceBlockField('${block.id}', 'classesPerWeek', this.value)" class="w-16 text-center font-bold text-sm py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-brand-500" />
+              <input type="number" min="1" max="14" value="${block.classesPerWeek}" oninput="updateAttendanceBlockField('${block.id}', 'classesPerWeek', this.value)" class="w-16 text-center font-bold text-sm py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white focus:outline-none focus:border-brand-500" />
             </div>
             <span class="text-slate-400 font-bold mt-4">=</span>
           ` : `
             <div>
               <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Total sesiones</label>
-              <input type="number" min="1" max="300" value="${block.totalClasses}" oninput="updateAttendanceBlockField('${block.id}', 'totalClasses', this.value)" class="w-24 text-center font-bold text-sm py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-brand-500" />
+              <input type="number" min="1" max="300" value="${block.totalClasses}" oninput="updateAttendanceBlockField('${block.id}', 'totalClasses', this.value)" class="w-24 text-center font-bold text-sm py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white focus:outline-none focus:border-brand-500" />
             </div>
           `}
 
           <div class="ml-auto text-right">
             <span class="block text-[10px] font-bold uppercase text-slate-400">Total sesiones</span>
-            <span class="text-base font-extrabold text-slate-900">${stats.totalClasses} clases</span>
+            <span class="text-base font-extrabold text-slate-900 dark:text-white">${stats.totalClasses} clases</span>
           </div>
         </div>
       </div>
 
       <div class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
-        <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-col justify-between">
-          <span class="text-xs font-bold text-slate-500">Faltas registradas</span>
+        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/70 flex flex-col justify-between">
+          <span class="text-xs font-bold text-slate-500 dark:text-slate-400">Faltas registradas</span>
           <div class="flex items-center justify-between mt-2">
-            <button type="button" onclick="stepAttendanceCounter('${block.id}', 'absences', -1)" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-lg flex items-center justify-center transition cursor-pointer">−</button>
-            <input type="number" min="0" value="${block.absences}" oninput="updateAttendanceBlockField('${block.id}', 'absences', this.value)" class="w-14 text-center text-2xl font-extrabold text-slate-900 bg-transparent focus:outline-none" />
-            <button type="button" onclick="stepAttendanceCounter('${block.id}', 'absences', 1)" class="w-9 h-9 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 font-extrabold text-lg flex items-center justify-center transition cursor-pointer">+</button>
+            <button type="button" onclick="stepAttendanceCounter('${block.id}', 'absences', -1)" class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-extrabold text-lg flex items-center justify-center transition cursor-pointer">−</button>
+            <input type="number" min="0" value="${block.absences}" oninput="updateAttendanceBlockField('${block.id}', 'absences', this.value)" class="w-14 text-center text-2xl font-extrabold text-slate-900 dark:text-white bg-transparent focus:outline-none" />
+            <button type="button" onclick="stepAttendanceCounter('${block.id}', 'absences', 1)" class="w-9 h-9 rounded-lg bg-brand-50 dark:bg-brand-950 hover:bg-brand-100 text-brand-700 dark:text-brand-400 font-extrabold text-lg flex items-center justify-center transition cursor-pointer">+</button>
           </div>
         </div>
 
         ${att.countLates ? `
-          <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-col justify-between">
-            <span class="text-xs font-bold text-slate-500">Tardanzas (3 = 1 falta)</span>
+          <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/70 flex flex-col justify-between">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">Tardanzas (3 = 1 falta)</span>
             <div class="flex items-center justify-between mt-2">
-              <button type="button" onclick="stepAttendanceCounter('${block.id}', 'lates', -1)" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-lg flex items-center justify-center transition cursor-pointer">−</button>
-              <input type="number" min="0" value="${block.lates}" oninput="updateAttendanceBlockField('${block.id}', 'lates', this.value)" class="w-14 text-center text-2xl font-extrabold text-amber-600 bg-transparent focus:outline-none" />
-              <button type="button" onclick="stepAttendanceCounter('${block.id}', 'lates', 1)" class="w-9 h-9 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 font-extrabold text-lg flex items-center justify-center transition cursor-pointer">+</button>
+              <button type="button" onclick="stepAttendanceCounter('${block.id}', 'lates', -1)" class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-extrabold text-lg flex items-center justify-center transition cursor-pointer">−</button>
+              <input type="number" min="0" value="${block.lates}" oninput="updateAttendanceBlockField('${block.id}', 'lates', this.value)" class="w-14 text-center text-2xl font-extrabold text-amber-600 dark:text-amber-400 bg-transparent focus:outline-none" />
+              <button type="button" onclick="stepAttendanceCounter('${block.id}', 'lates', 1)" class="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-950 hover:bg-amber-100 text-amber-700 dark:text-amber-400 font-extrabold text-lg flex items-center justify-center transition cursor-pointer">+</button>
             </div>
           </div>
         ` : `
-          <div class="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70 flex flex-col justify-center">
-            <span class="text-xs font-bold text-slate-500">Tope máximo (${maxPct}%)</span>
+          <div class="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-800/50 flex flex-col justify-center">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">Tope máximo (${maxPct}%)</span>
             <div class="mt-1 flex items-baseline gap-1.5">
-              <span class="text-2xl font-extrabold text-slate-900">${stats.maxAllowedAbsences}</span>
-              <span class="text-xs font-semibold text-slate-500">falta${stats.maxAllowedAbsences === 1 ? '' : 's'} máx.</span>
+              <span class="text-2xl font-extrabold text-slate-900 dark:text-white">${stats.maxAllowedAbsences}</span>
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">falta${stats.maxAllowedAbsences === 1 ? '' : 's'} máx.</span>
             </div>
             <span class="text-[11px] text-slate-400 mt-0.5">Con ${stats.maxAllowedAbsences + 1} faltas repruebas</span>
           </div>
         `}
 
-        <div class="p-3.5 rounded-xl border ${stats.status === 'danger' ? 'border-rose-200 bg-rose-50/60' : stats.status === 'warning' ? 'border-amber-200 bg-amber-50/60' : 'border-emerald-200 bg-emerald-50/60'} flex flex-col justify-center">
-          <span class="text-xs font-bold ${stats.status === 'danger' ? 'text-rose-700' : stats.status === 'warning' ? 'text-amber-800' : 'text-emerald-800'}">
+        <div class="p-3.5 rounded-xl border ${stats.status === 'danger' ? 'border-rose-200 dark:border-rose-800 bg-rose-50/60 dark:bg-rose-950/30' : stats.status === 'warning' ? 'border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/30' : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30'} flex flex-col justify-center">
+          <span class="text-xs font-bold ${stats.status === 'danger' ? 'text-rose-700 dark:text-rose-300' : stats.status === 'warning' ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-800 dark:text-emerald-300'}">
             ${stats.remainingAbsences >= 0 ? 'Aún puedes faltar' : 'Exceso de faltas'}
           </span>
           <div class="mt-1 flex items-baseline gap-1.5">
-            <span class="text-2xl font-extrabold ${stats.status === 'danger' ? 'text-rose-700' : stats.status === 'warning' ? 'text-amber-700' : 'text-emerald-700'}">
+            <span class="text-2xl font-extrabold ${stats.status === 'danger' ? 'text-rose-700 dark:text-rose-400' : stats.status === 'warning' ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'}">
               ${Math.abs(stats.remainingAbsences)}
             </span>
-            <span class="text-xs font-semibold ${stats.status === 'danger' ? 'text-rose-600' : stats.status === 'warning' ? 'text-amber-700' : 'text-emerald-700'}">
+            <span class="text-xs font-semibold ${stats.status === 'danger' ? 'text-rose-600 dark:text-rose-300' : stats.status === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'}">
               clase${Math.abs(stats.remainingAbsences) === 1 ? '' : 's'}
             </span>
           </div>
-          <span class="text-[11px] text-slate-500 mt-0.5">Inasistencia actual: <strong>${stats.absencePct.toFixed(1)}%</strong></span>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Inasistencia actual: <strong>${stats.absencePct.toFixed(1)}%</strong></span>
         </div>
       </div>
 
       <div class="mt-4">
-        <div class="flex justify-between text-[11px] font-semibold text-slate-500 mb-1">
+        <div class="flex justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
           <span>Progreso de faltas (${stats.effectiveAbsences} de ${stats.maxAllowedAbsences} permitidas)</span>
-          <span>Asistencia: <strong class="text-slate-800">${stats.attendancePct.toFixed(1)}%</strong></span>
+          <span>Asistencia: <strong class="text-slate-800 dark:text-white">${stats.attendancePct.toFixed(1)}%</strong></span>
         </div>
-        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
           <div class="${barColor} h-full transition-all duration-300 rounded-full" style="width: ${barRatio}%"></div>
         </div>
       </div>
@@ -1250,8 +1284,8 @@ function updateAttendanceSidebarUI(allStats, maxPct) {
     navBadgeAtt.className = 'inline-block text-[11px] px-1.5 py-0.2 rounded-md bg-rose-100 text-rose-700 font-extrabold';
 
     const dangerNames = allStats.filter(i => i.stats.status === 'danger').map(i => i.block.name).join(' y ');
-    adviceBox.className = 'rounded-xl p-4 bg-rose-50/80 border border-rose-200/80';
-    adviceIcon.className = 'w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5';
+    adviceBox.className = 'rounded-xl p-4 bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-800';
+    adviceIcon.className = 'w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5';
     adviceText.innerHTML = `Superaste el límite del <strong>${maxPct}%</strong> en <strong>${escapeHtml(dangerNames)}</strong>. Revisa si puedes justificar alguna falta con certificado médico.`;
   } else if (anyWarning) {
     badgeEl.textContent = 'Al límite';
@@ -1260,8 +1294,8 @@ function updateAttendanceSidebarUI(allStats, maxPct) {
     navBadgeAtt.className = 'inline-block text-[11px] px-1.5 py-0.2 rounded-md bg-amber-100 text-amber-800 font-extrabold';
 
     const warnNames = allStats.filter(i => i.stats.status === 'warning').map(i => i.block.name).join(' y ');
-    adviceBox.className = 'rounded-xl p-4 bg-amber-50/80 border border-amber-200/80';
-    adviceIcon.className = 'w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 mt-0.5';
+    adviceBox.className = 'rounded-xl p-4 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800';
+    adviceIcon.className = 'w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5';
     adviceText.innerHTML = `¡Cuidado! Ya no te quedan faltas disponibles en <strong>${escapeHtml(warnNames)}</strong>. Si faltas una vez más, perderás el curso por asistencia.`;
   } else {
     badgeEl.textContent = 'En regla';
@@ -1270,8 +1304,8 @@ function updateAttendanceSidebarUI(allStats, maxPct) {
     navBadgeAtt.className = 'inline-block text-[11px] px-1.5 py-0.2 rounded-md bg-emerald-100 text-emerald-700 font-extrabold';
 
     const summaryParts = allStats.map(i => `<strong>${i.stats.remainingAbsences}</strong> en ${escapeHtml(i.block.name)}`);
-    adviceBox.className = 'rounded-xl p-4 bg-emerald-50/70 border border-emerald-200/80';
-    adviceIcon.className = 'w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5';
+    adviceBox.className = 'rounded-xl p-4 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800';
+    adviceIcon.className = 'w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5';
     adviceText.innerHTML = `Vas bien. Todavía tienes margen para faltar ${summaryParts.join(' y ')} sin pasarte del ${maxPct}%.`;
   }
 
@@ -1290,26 +1324,26 @@ function updateGlobalCourseStatus() {
   const attWarning = attList.some(s => s.status === 'warning');
 
   if (attDanger) {
-    pill.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/80';
+    pill.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800';
     pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span><span>Riesgo por inasistencia (DPI)</span>`;
     return;
   }
 
   if (gradeRes.currentCourseAverage === null) {
-    pill.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600';
+    pill.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
     pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>Asistencia OK • Falta ingresar notas</span>`;
     return;
   }
 
   const passingGrades = gradeRes.currentCourseAverage >= passingGrade;
   if (passingGrades && !attWarning) {
-    pill.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80';
+    pill.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800';
     pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Curso aprobado y asistencia en regla</span>`;
   } else if (passingGrades && attWarning) {
-    pill.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200/80';
+    pill.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800';
     pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Notas aprobadas • Asistencia al límite</span>`;
   } else {
-    pill.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200/80';
+    pill.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800';
     pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Promedio por debajo de ${passingGrade}</span>`;
   }
 }
