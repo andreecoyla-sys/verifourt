@@ -1,13 +1,20 @@
-const STORAGE_KEY = 'verifourt_multicourse_v4';
+const STORAGE_KEY = 'verifourt_multicourse_v5_clean';
 
 function generateId(prefix = 'id') {
   return prefix + '_' + Math.random().toString(36).substring(2, 9);
 }
 
+// Evita que hacer scroll con dos dedos en el touchpad cambie los valores de las notas
+document.addEventListener('wheel', (e) => {
+  if (document.activeElement && document.activeElement.type === 'number') {
+    document.activeElement.blur();
+  }
+}, { passive: true });
+
 // =========================================================
 // PLANTILLAS DE CURSO
 // =========================================================
-function createDefaultCourse(customName = 'Química General', withSampleGrades = true) {
+function createDefaultCourse(customName = '', withSampleGrades = false) {
   return {
     id: generateId('course'),
     courseName: customName,
@@ -19,7 +26,7 @@ function createDefaultCourse(customName = 'Química General', withSampleGrades =
         name: 'Teoría',
         weight: 60,
         calcType: 'simple',
-        dropLowest: 1,
+        dropLowest: 0,
         items: [
           { id: generateId('t'), name: 'Práctica Calificada 1', grade: withSampleGrades ? '14' : '', weight: '25' },
           { id: generateId('t'), name: 'Práctica Calificada 2', grade: withSampleGrades ? '09' : '', weight: '25' },
@@ -34,14 +41,10 @@ function createDefaultCourse(customName = 'Química General', withSampleGrades =
         calcType: 'weighted',
         dropLowest: 0,
         items: [
-          { id: generateId('l'), name: 'Lab 1', grade: withSampleGrades ? '16' : '', weight: '10' },
-          { id: generateId('l'), name: 'Lab 2', grade: withSampleGrades ? '15' : '', weight: '10' },
-          { id: generateId('l'), name: 'Lab 3', grade: withSampleGrades ? '17' : '', weight: '10' },
-          { id: generateId('l'), name: 'Lab 4', grade: withSampleGrades ? '14' : '', weight: '10' },
-          { id: generateId('l'), name: 'Lab 5', grade: withSampleGrades ? '18' : '', weight: '10' },
-          { id: generateId('l'), name: 'Lab 6', grade: withSampleGrades ? '16' : '', weight: '10' },
-          { id: generateId('l'), name: 'Lab 7', grade: withSampleGrades ? '15' : '', weight: '10' },
-          { id: generateId('l'), name: 'Examen / Proyecto Lab', grade: withSampleGrades ? '17' : '', weight: '30' }
+          { id: generateId('l'), name: 'Lab 1', grade: withSampleGrades ? '16' : '', weight: '25' },
+          { id: generateId('l'), name: 'Lab 2', grade: withSampleGrades ? '15' : '', weight: '25' },
+          { id: generateId('l'), name: 'Lab 3', grade: withSampleGrades ? '17' : '', weight: '25' },
+          { id: generateId('l'), name: 'Examen / Proyecto Lab', grade: withSampleGrades ? '17' : '', weight: '25' }
         ]
       }
     ],
@@ -86,7 +89,7 @@ function createDefaultCourse(customName = 'Química General', withSampleGrades =
 }
 
 function getDefaultAppState() {
-  const firstCourse = createDefaultCourse('Química General', true);
+  const firstCourse = createDefaultCourse('', false);
   return {
     activeTab: 'grades',
     activeCourseId: firstCourse.id,
@@ -205,8 +208,7 @@ function selectCourse(courseId) {
 }
 
 function createNewCourse() {
-  const nextNum = appState.courses.length + 1;
-  const newCourse = createDefaultCourse(`Curso ${nextNum}`, false);
+  const newCourse = createDefaultCourse('', false);
   appState.courses.push(newCourse);
   appState.activeCourseId = newCourse.id;
   saveState();
@@ -1413,7 +1415,6 @@ scaleSelect.addEventListener('change', (e) => {
   else if (newMax === 5) course.passingGrade = 3.0;
   passingGradeInput.value = course.passingGrade;
 
-  // Ajusta automáticamente cualquier nota que supere la nueva escala
   enforceAllGradesWithinScale(course);
   saveState();
   renderCoursesBar();
